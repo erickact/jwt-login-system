@@ -1,6 +1,5 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "./index.css";
 import { BrowserRouter } from "react-router";
 import App from "./App.tsx";
 import { Provider } from "./components/ui/provider";
@@ -11,12 +10,21 @@ if (!rootElement) {
 	throw new Error("Failed to find the root element for React.");
 }
 
-createRoot(rootElement).render(
-	<StrictMode>
-		<Provider>
-			<BrowserRouter>
-				<App />
-			</BrowserRouter>
-		</Provider>
-	</StrictMode>,
-);
+async function enableMocking() {
+	if (import.meta.env.DEV) {
+		const { worker } = await import("./mocks/browser");
+		return worker.start();
+	}
+}
+
+enableMocking().then(() => {
+	createRoot(rootElement).render(
+		<StrictMode>
+			<Provider>
+				<BrowserRouter>
+					<App />
+				</BrowserRouter>
+			</Provider>
+		</StrictMode>,
+	);
+});
