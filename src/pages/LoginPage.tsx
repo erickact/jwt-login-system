@@ -7,18 +7,25 @@ import {
 	Stack,
 } from "@chakra-ui/react";
 import { zodResolver } from "@hookform/resolvers/zod";
-
+import type { AxiosError } from "axios";
 import { Controller, useForm } from "react-hook-form";
 import { LuLock, LuMail } from "react-icons/lu";
+import { Navigate, useNavigate } from "react-router";
 import { AuthLayout } from "@/components/layout/AuthLayout";
 import { PasswordInput } from "@/components/ui/password-input";
+import { useAuth } from "@/context/AuthContext";
+import { useLoginMutation } from "@/hooks/auth/useLoginMutation";
 import { type LoginSchema, loginSchema } from "../schemas/auth.schema";
 
 export const LoginPage = () => {
+	const { isAuthenticated, isLoading } = useAuth();
+	const navigate = useNavigate();
+	const loginMutation = useLoginMutation();
+
 	const {
 		register,
 		handleSubmit,
-		formState: { errors, isSubmitting },
+		formState: { errors },
 		control,
 	} = useForm<LoginSchema>({
 		resolver: zodResolver(loginSchema),
@@ -26,17 +33,25 @@ export const LoginPage = () => {
 	});
 
 	const onSubmit = async (data: LoginSchema) => {
-		console.log("Form data:", data);
-
-		const response = await fetch("/api/login", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify(data),
-		});
-
-		const result = await response.json();
-		console.log("Login response:", result);
+		try {
+			await loginMutation.mutateAsync({
+				email: data.email,
+				password: data.password,
+				rememberMe: data.rememberMe ?? false,
+			});
+			navigate("/dashboard", { replace: true });
+		} catch (error) {
+			console.error("Login failed:", error);
+		}
 	};
+
+	if (isLoading) {
+		return null;
+	}
+
+	if (isAuthenticated) {
+		return <Navigate to="/dashboard" replace />;
+	}
 
 	return (
 		<AuthLayout
@@ -85,12 +100,35 @@ export const LoginPage = () => {
 							</Field.Root>
 						)}
 					/>
+					{loginMutation.error && (
+						<Field.Root invalid>
+							<Field.ErrorText>
+								{(() => {
+									if (loginMutation.error instanceof Error) {
+										if (
+											"response" in loginMutation.error &&
+											loginMutation.error.response
+										) {
+											const axiosError = loginMutation.error as AxiosError<{
+												message: string;
+											}>;
+											if (axiosError.response?.data?.message) {
+												return axiosError.response.data.message;
+											}
+										}
+										return loginMutation.error.message;
+									}
+									return "Login failed";
+								})()}
+							</Field.ErrorText>
+						</Field.Root>
+					)}
 
 					<Button
 						type="submit"
 						colorPalette="blue"
 						w="full"
-						loading={isSubmitting}
+						loading={loginMutation.isPending}
 					>
 						Sign In
 					</Button>
