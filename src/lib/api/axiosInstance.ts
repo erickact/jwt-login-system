@@ -1,4 +1,5 @@
 import axios from "axios";
+import { tokenStore } from "@/lib/auth/tokenStore";
 
 export const axiosInstance = axios.create({
 	baseURL: "/api",
@@ -8,9 +9,11 @@ export const axiosInstance = axios.create({
 });
 
 axiosInstance.interceptors.request.use((config) => {
-	const token = localStorage.getItem("jwt_login_accessToken");
+	const token = tokenStore.getAccessToken();
+
 	if (token) {
 		config.headers.Authorization = `Bearer ${token}`;
 	}
+
 	return config;
 });

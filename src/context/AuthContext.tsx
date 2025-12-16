@@ -5,6 +5,7 @@ import {
 	useEffect,
 	useState,
 } from "react";
+import { tokenStore } from "@/lib/auth/tokenStore";
 import type { LoginResponse, User } from "../types/auth.types";
 
 const STORAGE_PREFIX = "jwt_login_";
@@ -20,7 +21,6 @@ function clearStoredAuth() {
 
 interface AuthContextType {
 	user: User | null;
-	accessToken: string | null;
 	refreshToken: string | null;
 	isAuthenticated: boolean;
 	isLoading: boolean;
@@ -36,7 +36,6 @@ interface AuthProviderProps {
 
 export function AuthProvider({ children }: AuthProviderProps) {
 	const [user, setUser] = useState<User | null>(null);
-	const [accessToken, setAccessToken] = useState<string | null>(null);
 	const [refreshToken, setRefreshToken] = useState<string | null>(null);
 	const [isLoading, setIsLoading] = useState(true);
 
@@ -47,8 +46,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
 			const storedUser = localStorage.getItem(USER_KEY);
 
 			if (storedAccessToken && storedUser) {
-				setAccessToken(storedAccessToken);
 				setUser(JSON.parse(storedUser));
+				tokenStore.setAccessToken(storedAccessToken);
 			}
 
 			if (storedRefreshToken) {
@@ -64,8 +63,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
 	function login(data: LoginResponse, rememberMe: boolean) {
 		setUser(data.user);
-		setAccessToken(data.accessToken);
 		setRefreshToken(data.refreshToken);
+
+		tokenStore.setAccessToken(data.accessToken);
 
 		if (rememberMe) {
 			localStorage.setItem(ACCESS_TOKEN_KEY, data.accessToken);
@@ -78,16 +78,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
 	function logout() {
 		setUser(null);
-		setAccessToken(null);
 		setRefreshToken(null);
+
+		tokenStore.clearTokens();
+
 		clearStoredAuth();
 	}
 
-	const isAuthenticated = user !== null && accessToken !== null;
+	const isAuthenticated = user !== null && tokenStore.getAccessToken() !== null;
 
 	const value: AuthContextType = {
 		user,
-		accessToken,
 		refreshToken,
 		isAuthenticated,
 		isLoading,

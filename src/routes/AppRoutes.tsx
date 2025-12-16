@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from "react-router";
 import { ProtectedRoute } from "@/components/guards/ProtectedRoute";
+import { DashboardPage } from "../pages/DashboardPage";
 import { LoginPage } from "../pages/LoginPage";
 
 export const AppRoutes = () => {
@@ -11,7 +12,7 @@ export const AppRoutes = () => {
 				path="/dashboard"
 				element={
 					<ProtectedRoute>
-						<div>Dashboard Page</div>
+						<DashboardPage />
 					</ProtectedRoute>
 				}
 			/>

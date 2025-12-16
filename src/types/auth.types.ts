@@ -29,3 +29,9 @@ export interface AuthState {
 	isAuthenticated: boolean;
 	isLoading: boolean;
 }
+
+export interface DashboardStats {
+	totalUsers: number;
+	activeSessions: number;
+	apiRequests: number;
+}

@@ -1,5 +1,6 @@
 import { delay, HttpResponse, http } from "msw";
 import type {
+	DashboardStats,
 	LoginCredentials,
 	LoginResponse,
 	RefreshTokenResponse,
@@ -63,5 +64,23 @@ export const handlers = [
 		};
 
 		return HttpResponse.json(response);
+	}),
+
+	http.get("/api/dashboard/stats", async ({ request }) => {
+		await delay(500);
+
+		// Check for authorization header
+		const authHeader = request.headers.get("Authorization");
+		if (!authHeader || !authHeader.startsWith("Bearer ")) {
+			return HttpResponse.json({ message: "Unauthorized" }, { status: 401 });
+		}
+
+		const stats: DashboardStats = {
+			totalUsers: 1234,
+			activeSessions: 456,
+			apiRequests: 89200,
+		};
+
+		return HttpResponse.json(stats);
 	}),
 ];
