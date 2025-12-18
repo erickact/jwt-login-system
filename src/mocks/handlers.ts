@@ -69,10 +69,29 @@ export const handlers = [
 	http.get("/api/dashboard/stats", async ({ request }) => {
 		await delay(500);
 
-		// Check for authorization header
 		const authHeader = request.headers.get("Authorization");
 		if (!authHeader || !authHeader.startsWith("Bearer ")) {
 			return HttpResponse.json({ message: "Unauthorized" }, { status: 401 });
+		}
+
+		const token = authHeader.replace("Bearer ", "");
+
+		const tokenTimestamp = token.includes("access-token-")
+			? parseInt(token.split("access-token-")[1] || "0", 10)
+			: 0;
+
+		const currentTime = Date.now();
+		const tokenAge = currentTime - tokenTimestamp;
+
+		const TOKEN_EXPIRATION_TIME = 5000;
+
+		if (tokenAge > TOKEN_EXPIRATION_TIME) {
+			console.log(
+				"🔄 Token expired:",
+				`Age: ${(tokenAge / 1000).toFixed(2)}s`,
+				`(expires after ${TOKEN_EXPIRATION_TIME / 1000}s)`,
+			);
+			return HttpResponse.json({ message: "Token expired" }, { status: 401 });
 		}
 
 		const stats: DashboardStats = {

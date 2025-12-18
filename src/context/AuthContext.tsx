@@ -1,11 +1,13 @@
+import { useQueryClient } from "@tanstack/react-query";
 import {
 	createContext,
 	type ReactNode,
+	useCallback,
 	useContext,
 	useEffect,
 	useState,
 } from "react";
-import { tokenStore } from "@/lib/auth/tokenStore";
+import { AUTH_LOGOUT_EVENT, tokenStore } from "@/lib/auth/tokenStore";
 import type { LoginResponse, User } from "../types/auth.types";
 
 const STORAGE_PREFIX = "jwt_login_";
@@ -38,6 +40,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
 	const [user, setUser] = useState<User | null>(null);
 	const [refreshToken, setRefreshToken] = useState<string | null>(null);
 	const [isLoading, setIsLoading] = useState(true);
+	const queryClient = useQueryClient();
+
+	const logout = useCallback(() => {
+		setUser(null);
+		setRefreshToken(null);
+
+		tokenStore.clearTokens();
+
+		clearStoredAuth();
+
+		queryClient.clear();
+	}, [queryClient]);
 
 	useEffect(() => {
 		try {
@@ -52,6 +66,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
 			if (storedRefreshToken) {
 				setRefreshToken(storedRefreshToken);
+				tokenStore.setRefreshToken(storedRefreshToken);
 			}
 		} catch (error) {
 			console.error("Error loading stored auth:", error);
@@ -59,13 +74,24 @@ export function AuthProvider({ children }: AuthProviderProps) {
 		} finally {
 			setIsLoading(false);
 		}
-	}, []);
+
+		const handleLogout = () => {
+			logout();
+		};
+
+		window.addEventListener(AUTH_LOGOUT_EVENT, handleLogout);
+
+		return () => {
+			window.removeEventListener(AUTH_LOGOUT_EVENT, handleLogout);
+		};
+	}, [logout]);
 
 	function login(data: LoginResponse, rememberMe: boolean) {
 		setUser(data.user);
 		setRefreshToken(data.refreshToken);
 
 		tokenStore.setAccessToken(data.accessToken);
+		tokenStore.setRefreshToken(data.refreshToken);
 
 		if (rememberMe) {
 			localStorage.setItem(ACCESS_TOKEN_KEY, data.accessToken);
@@ -74,15 +100,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
 		} else {
 			clearStoredAuth();
 		}
-	}
-
-	function logout() {
-		setUser(null);
-		setRefreshToken(null);
-
-		tokenStore.clearTokens();
-
-		clearStoredAuth();
 	}
 
 	const isAuthenticated = user !== null && tokenStore.getAccessToken() !== null;
